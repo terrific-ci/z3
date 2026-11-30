@@ -96,8 +96,11 @@ Click a bucket to open its **Objects** tab:
   goes on. **Starts with** lists folders and objects in the current folder whose name starts with
   it (case-sensitive), the way S3 prefixes work.
 - **Sort** by name, size, modified time or type, either way, from the sort button or by clicking a
-  column header. Folders stay on top. The server lists keys in name order a page at a time, so
-  sorting by anything else orders the objects loaded so far; **Load more** brings in the rest.
+  column header. Folders stay on top. The server sorts the whole folder, so the first page already
+  holds the largest or newest objects and **Load more** goes on in the same order. Names sort the
+  way people read them (`file2` before `file10`, case aside). A folder with more than 200,000
+  entries is sorted among its first 200,000 names, and the page says so. Search results are sorted
+  among the matches found so far.
 - **List** or **Gallery** view: the gallery shows a card per folder and object, with a thumbnail for
   images up to 10 MiB (not for SSE-C objects, which need your key). The sort and the view are kept
   in the browser.
