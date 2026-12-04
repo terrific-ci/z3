@@ -203,7 +203,7 @@ curl "$ZEE3_ADMIN_URL/api/buckets/photos/objects/versions?key=2026/a.jpg&limit=5
 Previews are sent with `Content-Security-Policy: sandbox` and `nosniff`; HTML, SVG and JavaScript come
 back as text. PDFs get `default-src 'none'; object-src 'self'; frame-ancestors 'self'` instead, since
 browsers refuse a PDF in a sandboxed document. A preview of an object stored as
-`application/octet-stream` takes its type from the key's extension (images, video, audio, PDF, text).
+`application/octet-stream` takes its type from the key's extension (images including HEIC/HEIF, video, audio, PDF, text).
 A single `Range: bytes=...` header gets a `206` answer, so video can seek. For a plain link, pass the
 token as `?token=`.
 
