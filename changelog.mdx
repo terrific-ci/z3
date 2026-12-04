@@ -6,17 +6,24 @@ rss: true
 
 {/* Written by the Zee3 release workflow on every release. Edits here are overwritten. */}
 
-The latest release is **v1.1.8**, released November 30, 2026. To install or upgrade to it:
+The latest release is **v1.1.9**, released December 4, 2026. To install or upgrade to it:
 
 ```bash
-docker pull terrificci/zee3:1.1.8
-curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.1.8
+docker pull terrificci/zee3:1.1.9
+curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.1.9
 ```
 
 The `latest` image tag and the install script without `--version` always get this release; see
 [Install](/deploy/install).
 
-<Update label="v1.1.8" description="November 30, 2026" tags={["Latest"]}>
+<Update label="v1.1.9" description="December 4, 2026" tags={["Latest"]}>
+
+- **Console:** HEIC/HEIF photos (what iPhones save) now preview in every browser, not only Safari: the large preview, the object details panel and the gallery thumbnails decode them in the browser. Photos stored as `application/octet-stream` are recognised by their `.heic` or `.heif` extension. See [Buckets](/storage/buckets#browse-objects).
+- **Console:** images taller than the large preview now fit inside it instead of being cut off at the bottom.
+
+</Update>
+
+<Update label="v1.1.8" description="November 30, 2026">
 
 - **Console:** sorting a bucket's objects by size, modified time, type or name (Z to A) now orders the whole folder, not only the objects loaded so far: the first page already shows the largest or newest objects, and **Load more** continues in the same order. Names sort the way people read them (`file2` before `file10`). A folder with more than 200,000 entries is sorted among its first 200,000 names, and the page says so. See [Buckets](/storage/buckets#browse-objects).
 
