@@ -38,7 +38,7 @@ size is always checked against the listing. Objects that fail are counted in `fa
 <Tabs>
   <Tab title="Console">
     Open **Import/Export**, fill in the source endpoint, access key and secret key, optionally
-    choose buckets, a region and continuous mode, and start. The job's progress shows per bucket.
+    choose buckets, which of them to copy first, a region and continuous mode, and start. The job's progress shows per bucket.
 
     <Frame>
       <img src="/images/imports.png" alt="The Import/Export page with an import job and its progress" />
@@ -74,6 +74,7 @@ Starting and managing imports needs the `admin:ConfigUpdate` right (root has it)
 | `endpoint` | required | The source's S3 endpoint |
 | `access_key`, `secret_key` | required | Credentials on the source that can list and read every bucket |
 | `buckets` | all | Only these buckets, such as `["photos", "logs"]` |
+| `priority` | none | Buckets copied first, in this order, such as `["photos", "logs"]`; the others follow in the source's order. Applies to every round |
 | `region` | `us-east-1` | Region used to sign requests to the source (AWS needs the right one) |
 | `concurrency` | `8` | Objects copied in parallel (1 to 64) |
 | `continuous` | `false` | Repeat the import every `interval_secs`, so changes on the source keep arriving until you cut over |
@@ -90,14 +91,15 @@ Starting and managing imports needs the `admin:ConfigUpdate` right (root has it)
 | `GET /api/imports/{id}` | State (`running`, `waiting`, `paused`, `done`, `failed`), current bucket and position, counts of objects, delete markers, bytes, skipped and failed |
 | `POST /api/imports/{id}/pause` | Stop the job and keep its position |
 | `POST /api/imports/{id}/resume` | Continue, or run another round of a finished job |
-| `PATCH /api/imports/{id}` | Change `mirror_deletes`, `mirror_dry_run`, `bucket_config`, `continuous`, `interval_secs` or `concurrency`; a running job picks them up at its next bucket or round. Also the source: `endpoint`, `access_key`, `secret_key` (empty keeps it) and `region`, tried against the source before they are saved |
+| `PATCH /api/imports/{id}` | Change `mirror_deletes`, `mirror_dry_run`, `bucket_config`, `continuous`, `interval_secs` or `concurrency`; a running job picks them up at its next bucket or round. `priority` reorders the buckets the current round has not started (the bucket being copied finishes first) and every later round. Also the source: `endpoint`, `access_key`, `secret_key` (empty keeps it) and `region`, tried against the source before they are saved |
 | `DELETE /api/imports/{id}` | Stop and forget the job and its records; imported data stays |
 
 From a shell, `zee3 admin import` does the same: `list`, `start <endpoint> --source-access-key K
---source-secret-key S [--buckets a,b] [--region R] [--continuous] [--interval N] [--concurrency N]
+--source-secret-key S [--buckets a,b] [--priority a,b] [--region R] [--continuous] [--interval N] [--concurrency N]
 [--mirror-deletes] [--dry-run] [--bucket-config]`, `status <id>`, `set <id> [--mirror-deletes true|false]
 [--dry-run true|false] [--bucket-config true|false] [--continuous true|false] [--interval N]
-[--endpoint URL] [--source-access-key K] [--source-secret-key S] [--region R] [--concurrency N]`, `pause`,
+[--endpoint URL] [--source-access-key K] [--source-secret-key S] [--region R] [--concurrency N]
+[--priority a,b]`, `pause`,
 `resume` and `remove`. `ZEE3_IMPORT_SECRET` can hold the source secret key.
 
 If the source refuses a job, for example with `AuthorizationHeaderMalformed ... expecting 'id'`, fix it
