@@ -18,6 +18,9 @@ applications. With a certificate, Zee3 also serves **FTPS** (explicit TLS, `AUTH
 | `ftp.enabled` | `false` | Serve buckets over FTP |
 | `ftp.address` | `0.0.0.0:8021` | Where FTP listens on every node |
 | `ftp.passive_ports` | `30000-30100` | Port range for passive data connections. Open it in the firewall. |
+| `ftp.passive_host` | empty | IPv4 address or DNS name given to clients for passive data connections. Set it behind NAT or Docker port publishing. Empty: the address the client connected to. |
+| `ftp.failed_logins_max` | `10` | Wrong passwords in a row, for one user from one address, before that pair is locked out. `0` turns the lockout off. |
+| `ftp.failed_logins_block_secs` | `600` | How long a locked-out user and address stay refused after their last failed sign-in, even with the right password |
 | `ftp.tls_cert` | empty | PEM certificate chain file on each node. With a key, it turns on FTPS (explicit TLS). |
 | `ftp.tls_key` | empty | PEM private key file on each node |
 | `ftp.tls_required` | `false` | Refuse sign-ins and transfers that aren't encrypted (needs a certificate) |
@@ -101,7 +104,18 @@ The user name is an access key (or an IAM user name) and the password is its sec
 
 ## How it behaves
 
-- Passive mode uses `ftp.passive_ports`. Open that range on every node's firewall.
+- Passive mode uses `ftp.passive_ports`. Open that range on every node's firewall. When clients
+  reach Zee3 through NAT or a published Docker port, set `ftp.passive_host` to the address they
+  connect to, or passive transfers time out.
+- After `ftp.failed_logins_max` wrong passwords in a row, that user is refused from that address
+  (with `530`) until `ftp.failed_logins_block_secs` pass without another attempt. Other users from
+  the same address can still sign in.
+- `NLST <folder>` names each entry with the path as sent (`folder/file`), like vsftpd and ProFTPD.
+  Without a path, names are bare.
+- `CWD` without a path changes to `/`. An unknown command gets an error reply and the session
+  stays open.
+- A folder that exists only through its files (uploaded over S3, without a `folder/` marker)
+  disappears with its last file. Removing it afterwards (`RMD`) still succeeds.
 - Downloads can resume (`REST`). Uploads always store a whole file.
 - Files can't be appended to.
 - Idle sessions are closed after 10 minutes.

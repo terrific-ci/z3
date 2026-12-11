@@ -132,6 +132,9 @@ the same address. See [File protocols](/protocols/overview).
 | `ftp.enabled` | `false` | Serve buckets over FTP, or FTPS with a certificate |
 | `ftp.address` | `0.0.0.0:8021` | Where FTP listens |
 | `ftp.passive_ports` | `30000-30100` | Port range for passive data connections; open it in the firewall |
+| `ftp.passive_host` | empty | IPv4 address or DNS name given to clients for passive data connections; set it behind NAT or Docker port publishing. Empty: the address the client connected to |
+| `ftp.failed_logins_max` | `10` | Wrong passwords in a row, for one user from one address, before that pair is locked out; `0`: never |
+| `ftp.failed_logins_block_secs` | `600` | How long a locked-out user and address stay refused after their last failed sign-in |
 | `ftp.tls_cert` | empty | PEM certificate chain file on each node; with a key it enables FTPS (explicit TLS) |
 | `ftp.tls_key` | empty | PEM private key file on each node |
 | `ftp.tls_required` | `false` | Refuse sign-ins and transfers that are not encrypted (needs a certificate) |

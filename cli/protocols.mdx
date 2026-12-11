@@ -85,6 +85,9 @@ zee3 admin settings get ftp
 ftp.enabled = true  (set)
 ftp.address = 0.0.0.0:8021
 ftp.passive_ports = 30000-30100
+ftp.passive_host = ""
+ftp.failed_logins_max = 10
+ftp.failed_logins_block_secs = 600
 ftp.tls_cert = /etc/zee3/ftp.pem  (set)
 ftp.tls_key = /etc/zee3/ftp.key  (set)
 ftp.tls_required = true  (set)
