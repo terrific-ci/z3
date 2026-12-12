@@ -117,7 +117,7 @@ See [TLS and reverse proxies](/deploy/tls-and-proxies).
 - **Console and admin API**: the connection keys (`aws:SourceIp`, `aws:SecureTransport`,
   `aws:UserAgent`, `aws:Referer`), time and identity. A user whose policy allows access only from
   the office network can't use the console from elsewhere either.
-- **File protocols**: `aws:SourceIp` (not for NFS), `aws:SecureTransport` (`true` for FTPS and
+- **File protocols**: `aws:SourceIp`, `aws:SecureTransport` (`true` for FTPS and
   SFTP), and `aws:UserAgent` set to `zee3-webdav`, `zee3-ftp`, `zee3-sftp` or `zee3-nfs`. WebDAV uses the
   client's own user agent when it sends one. See [File protocols](/protocols/overview).
 

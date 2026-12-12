@@ -1,6 +1,6 @@
 ---
 title: "File protocols"
-description: "Serve the same buckets over WebDAV, FTP/FTPS, SFTP and NFSv3, with access keys and the same IAM policies as S3."
+description: "Serve the same buckets over WebDAV, FTP/FTPS, SFTP and NFS, with access keys and the same IAM policies as S3."
 ---
 
 S3 is Zee3's native protocol and is always on. For tools that can't speak S3, such as scanners,
@@ -13,7 +13,7 @@ with the same [IAM policies](/access/policies) as S3.
 | [WebDAV](/protocols/webdav) | Network drives in Finder and Windows Explorer, WebDAV clients, rclone | HTTP Basic: access key and secret key | `0.0.0.0:9005` |
 | [FTP / FTPS](/protocols/ftp) | Scanners, legacy software, FTP clients; FTPS (explicit TLS) with a certificate | User = access key, password = secret key | `0.0.0.0:8021` |
 | [SFTP](/protocols/sftp) | Secure transfers over SSH: sftp, WinSCP, FileZilla, rclone | User = access key, password = secret key | `0.0.0.0:8022` |
-| [NFS](/protocols/nfs) | Servers on a trusted network (NFSv3) | No password: every allowed client acts as one access key | `0.0.0.0:2049` |
+| [NFS](/protocols/nfs) | Servers on a trusted network (NFSv3 and NFSv4, with file locking) | No password: the client's address decides its access key | `0.0.0.0:2049` |
 
 <Frame>
   <img src="/images/protocols.png" alt="The Protocols page" />

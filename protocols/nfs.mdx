@@ -1,18 +1,18 @@
 ---
 title: "NFS"
-description: "Export buckets over NFSv3 to servers on a trusted network: one access key decides what clients may do, and only allowed addresses may mount."
+description: "Mount buckets over NFSv3 or NFSv4 from servers on a trusted network: the client's address decides which access key it acts as, with file locking over NFSv4."
 ---
 
-NFS lets Linux and Unix servers mount buckets as a file system. Zee3 serves **NFSv3 over TCP**, with
-the mount service on the same port. Read the [overview](/protocols/overview) first for how buckets
-look as files and how permissions work.
+NFS lets Linux and Unix servers mount buckets as a file system. Zee3 serves **NFSv3 and NFSv4.0
+over TCP** on one port, with the NFSv3 mount service on the same port. Read the
+[overview](/protocols/overview) first for how buckets look as files and how permissions work.
 
-NFSv3 has no passwords. Instead:
+NFS here has no passwords. The client's address decides who it is:
 
-- every allowed client acts as **one access key** (`nfs.access_key`), whose
-  [policies](/access/policies) decide what NFS clients may do, and
-- only addresses in `nfs.allowed_clients` may connect. Connections from anywhere else are closed
-  at once and counted as refused sign-ins.
+- `nfs.client_keys` gives a network its own access key, whose [policies](/access/policies) decide
+  what those clients may do. The most specific network wins.
+- Other addresses in `nfs.allowed_clients` act as **one access key**, `nfs.access_key`.
+- Connections from anywhere else are closed at once and counted as refused sign-ins.
 
 <Warning>
   Use NFS only on a trusted network. Anyone who can use an allowed address gets the access key's
@@ -24,14 +24,16 @@ NFSv3 has no passwords. Instead:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `nfs.enabled` | `false` | Export buckets over NFSv3 |
+| `nfs.enabled` | `false` | Export buckets over NFSv3 and NFSv4 |
 | `nfs.address` | `0.0.0.0:2049` | Where NFS and its mount service listen on every node |
-| `nfs.access_key` | empty | **Required.** The access key (or user name) whose policies decide what NFS clients may do |
-| `nfs.allowed_clients` | empty | **Required.** Client IP addresses or networks that may mount, such as `10.0.0.0/24` or `192.168.1.7`. No entries: none. |
+| `nfs.access_key` | empty | The access key (or user name) that clients in `nfs.allowed_clients` act as |
+| `nfs.allowed_clients` | empty | Client IP addresses or networks that may mount, such as `10.0.0.0/24` or `192.168.1.7`. No entries: none. |
+| `nfs.client_keys` | empty | Clients with their own access key: `network=access-key`, or `network=access-key:ro` to let them only read. They may mount without being in `nfs.allowed_clients`. |
 | `nfs.read_only` | `false` | Refuse every change through NFS |
 
-Without `nfs.access_key` and `nfs.allowed_clients`, or with an access key that doesn't exist or is
-turned off, NFS shows **Failed** with the reason.
+Set `nfs.access_key` and `nfs.allowed_clients`, or `nfs.client_keys`, or all three. Without them, or
+when the access key doesn't exist or is turned off, NFS shows **Failed** with the reason. If only a
+key in `nfs.client_keys` is missing, NFS runs, refuses the clients of that network and says so.
 
 ## Turn it on
 
@@ -52,44 +54,93 @@ turned off, NFS shows **Failed** with the reason.
 
         ```bash
         zee3 admin protocols enable nfs --set access_key=nfs-client --set allowed_clients=10.0.0.0/24
-        zee3 admin settings set nfs read_only=true
+        # Other networks with their own access key
+        zee3 admin settings set nfs 'client_keys=["10.0.1.0/24=media:ro", "10.0.2.7=backup"]'
         ```
 
       </Tab>
     </Tabs>
   </Step>
   <Step title="Mount on the client">
-    The **Mount** line on the Protocols page has the command. Zee3 serves NFS and the mount service on
-    one port, so pass both ports explicitly:
+    The **Mount** line on the Protocols page has the command.
 
-    ```bash
-    sudo mkdir -p /mnt/zee3
-    sudo mount -t nfs -o vers=3,tcp,nolock,port=2049,mountport=2049 zee3.example.com:/ /mnt/zee3
-    ls /mnt/zee3            # one folder per bucket
-    ```
+    <Tabs>
+      <Tab title="NFSv4">
 
-    In `/etc/fstab`:
+        ```bash
+        sudo mkdir -p /mnt/zee3
+        sudo mount -t nfs -o vers=4.0,port=2049 zee3.example.com:/ /mnt/zee3
+        ls /mnt/zee3            # one folder per bucket
+        ```
 
-    ```text
-    zee3.example.com:/  /mnt/zee3  nfs  vers=3,tcp,nolock,port=2049,mountport=2049,_netdev  0  0
-    ```
+        In `/etc/fstab`:
+
+        ```text
+        zee3.example.com:/  /mnt/zee3  nfs  vers=4.0,port=2049,_netdev  0  0
+        ```
+
+      </Tab>
+      <Tab title="NFSv3">
+
+        Zee3 serves NFS and the mount service on one port, so pass both ports explicitly:
+
+        ```bash
+        sudo mkdir -p /mnt/zee3
+        sudo mount -t nfs -o vers=3,tcp,nolock,port=2049,mountport=2049 zee3.example.com:/ /mnt/zee3
+        ```
+
+        In `/etc/fstab`:
+
+        ```text
+        zee3.example.com:/  /mnt/zee3  nfs  vers=3,tcp,nolock,port=2049,mountport=2049,_netdev  0  0
+        ```
+
+      </Tab>
+    </Tabs>
+
+    To mount one bucket or folder, give its path: `zee3.example.com:/photos`.
   </Step>
 </Steps>
 
-## How it behaves
+## How writes become objects
 
-- **Writes**: NFSv3 has no "close". A file being written is kept in a temporary file on the node
-  and stored as one object once nothing has been written to it for **2 seconds**. Changing part of
-  a file rewrites the whole object.
-- **Read-only**: with `nfs.read_only`, every change is refused with a read-only file system error.
-- **File handles** live in memory. After the node restarts, clients see stale handles and must
-  mount again.
-- **Locking** isn't supported: mount with `nolock`.
-- Symlinks and hard links aren't supported.
-- [Conditions](/access/conditions) see `aws:UserAgent` = `zee3-nfs`. NFS requests carry no source
-  address for policies; the address check is `nfs.allowed_clients`.
+A file being written is kept on the node and stored as one object when the client closes it
+(NFSv4), or once nothing has been written to it for **2 seconds** (NFSv3). A file kept open over
+NFSv4 is also stored after 60 seconds without a write. Changing part of a file rewrites the whole
+object. Until a file is stored, only NFS clients of the same node see it.
+
+Data a client was told is saved stays saved:
+
+- When `fsync` or `close` succeeds, the data is on disk. If the node crashes before the object is
+  stored, it is stored after the restart.
+- When storing is refused or fails (a policy, the quota, a site that doesn't answer), the data is
+  kept, NFS clients can still read it, and Zee3 tries again at least once a minute. The Protocols
+  page and `zee3 admin protocols` show how many files wait and why.
+- A write that doesn't fit the bucket's [quota](/storage/buckets) fails right away with "disk quota
+  exceeded".
+
+## File locking
+
+Over NFSv4, programs can lock files and parts of files (`flock`, `fcntl`). Locks are advisory, and
+they belong to the node: clients that share locks must mount **the same node**. If a client
+disappears, others can take its locks after 60 seconds. After a node restart, clients that held
+locks get them back first, so new locks may wait up to 60 seconds.
+
+NFSv3 mounts don't take part in locking: mount them with `nolock`.
+
+## Good to know
+
+- **Restarts**: mounts keep working after the node restarts or the settings change. After upgrading
+  from a version without NFSv4, mount once more.
+- **Read-only**: with `nfs.read_only`, or `:ro` in `nfs.client_keys`, every change is refused with
+  a read-only file system error.
+- Deleting the last file in a folder over NFS keeps the folder, as an empty `folder/` object.
+- Changes to owner, mode and times are accepted but not kept. Symlinks and hard links aren't
+  supported.
+- [Conditions](/access/conditions) see `aws:SourceIp` (the client's address) and `aws:UserAgent` =
+  `zee3-nfs`.
 
 ## Not supported yet
 
-- NFSv4, NFS over UDP and NFS locking.
-- Per-client identities: every allowed client acts as the same access key.
+- NFSv4.1 and later, NFS over UDP and Kerberos.
+- Locks that hold across nodes.

@@ -141,10 +141,11 @@ the same address. See [File protocols](/protocols/overview).
 | `sftp.enabled` | `false` | Serve buckets over SFTP; the access key is the user name, its secret the password |
 | `sftp.address` | `0.0.0.0:8022` | Where SFTP listens |
 | `sftp.host_key` | empty | OpenSSH private key file on each node; empty: a key generated once and kept in the data directory |
-| `nfs.enabled` | `false` | Export buckets over NFSv3 |
+| `nfs.enabled` | `false` | Export buckets over NFSv3 and NFSv4 |
 | `nfs.address` | `0.0.0.0:2049` | Where NFS and its mount service listen |
-| `nfs.access_key` | empty | The access key whose policies decide what NFS clients may do (NFS has no passwords) |
+| `nfs.access_key` | empty | The access key whose policies decide what allowed clients may do (NFS has no passwords) |
 | `nfs.allowed_clients` | empty | Client addresses or networks (`10.0.0.0/24`) that may mount; empty: none |
+| `nfs.client_keys` | empty | Clients that act as another access key: `network=access-key`, or `network=access-key:ro` to let them only read |
 | `nfs.read_only` | `false` | Refuse every change through NFS |
 
 ## Notifications
