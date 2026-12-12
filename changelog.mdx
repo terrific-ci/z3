@@ -6,17 +6,29 @@ rss: true
 
 {/* Written by the Zee3 release workflow on every release. Edits here are overwritten. */}
 
-The latest release is **v1.1.9**, released December 4, 2026. To install or upgrade to it:
+The latest release is **v1.1.10**, released December 12, 2026. To install or upgrade to it:
 
 ```bash
-docker pull terrificci/zee3:1.1.9
-curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.1.9
+docker pull terrificci/zee3:1.1.10
+curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.1.10
 ```
 
 The `latest` image tag and the install script without `--version` always get this release; see
 [Install](/deploy/install).
 
-<Update label="v1.1.9" description="December 4, 2026" tags={["Latest"]}>
+<Update label="v1.1.10" description="December 12, 2026" tags={["Latest"]}>
+
+- **Import:** importing many small objects is much faster on a single node: objects copied at the same time are now recorded together instead of each waiting for the disk on its own, so raising `concurrency` (up to 64, changeable while the job runs) now speeds it up as expected. A running import picks this up after the upgrade and continues from its saved position. See [Migrate from MinIO](/deploy/migrate-from-minio).
+- **Import:** choose which buckets are copied first: the new **Copy first** field in the console (`priority` in the API, `--priority` in `zee3 admin import`) copies the named buckets first, in that order, and the rest after. It can be changed on a running job; the bucket being copied finishes first. See [Migrate from MinIO](/deploy/migrate-from-minio).
+- **FTP:** new setting `ftp.passive_host`, the address passive data connections are offered on, for servers behind NAT or a published Docker port. See [FTP](/protocols/ftp#settings).
+- **FTP:** repeated wrong passwords now lock out that user from that address for a while: `ftp.failed_logins_max` (default 10, `0` turns it off) and `ftp.failed_logins_block_secs` (default 600). See [FTP](/protocols/ftp#settings).
+- **FTP:** `NLST` of a folder now names entries with the path as sent (`folder/file`), as other FTP servers do, so clients such as PHP's `ftp_nlist` find them.
+- **FTP:** `CWD` without a path goes to `/`, and an unknown or malformed command is answered with an error instead of ending the session.
+- **FTP:** removing a folder that existed only through objects uploaded over S3 now succeeds once its last file is deleted.
+
+</Update>
+
+<Update label="v1.1.9" description="December 4, 2026">
 
 - **Console:** HEIC/HEIF photos (what iPhones save) now preview in every browser, not only Safari: the large preview, the object details panel and the gallery thumbnails decode them in the browser. Photos stored as `application/octet-stream` are recognised by their `.heic` or `.heif` extension. See [Buckets](/storage/buckets#browse-objects).
 - **Console:** images taller than the large preview now fit inside it instead of being cut off at the bottom.
