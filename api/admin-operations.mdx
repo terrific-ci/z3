@@ -565,10 +565,14 @@ An import copies buckets and objects from MinIO or another S3 store into this no
   With `mirror_deletes`: only count and sample.
 </ParamField>
 
+<ParamField body="newest_first" type="boolean" default="false">
+  On the first pass, copy objects of the last 7 days from every bucket, then the last 30, then the rest.
+</ParamField>
+
 `PATCH /api/imports/{id}` takes any of `mirror_deletes`, `mirror_dry_run`, `bucket_config`, `continuous`,
-`interval_secs`, `concurrency`, `endpoint`, `access_key`, `secret_key` (empty keeps it), `region` and
-`priority`, and answers the job. A new `priority` reorders the buckets the current pass has not started;
-the bucket being copied finishes first. A new endpoint, key or region is tried against the source first (400 if refused, and
+`interval_secs`, `concurrency`, `endpoint`, `access_key`, `secret_key` (empty keeps it), `region`,
+`priority` and `newest_first`, and answers the job. A new `priority` reorders the buckets the current pass has not started;
+the bucket being copied finishes first. Changing `newest_first` during the first pass starts that pass over. A new endpoint, key or region is tried against the source first (400 if refused, and
 the job keeps its old settings); a running job then restarts its round from the saved position, a failed
 or paused one waits for `resume`.
 

@@ -38,7 +38,7 @@ size is always checked against the listing. Objects that fail are counted in `fa
 <Tabs>
   <Tab title="Console">
     Open **Import/Export**, fill in the source endpoint, access key and secret key, optionally
-    choose buckets, which of them to copy first, a region and continuous mode, and start. The job's progress shows per bucket.
+    choose buckets, which of them to copy first, newest data first, a region and continuous mode, and start. The job's progress shows per bucket.
 
     <Frame>
       <img src="/images/imports.png" alt="The Import/Export page with an import job and its progress" />
@@ -75,6 +75,7 @@ Starting and managing imports needs the `admin:ConfigUpdate` right (root has it)
 | `access_key`, `secret_key` | required | Credentials on the source that can list and read every bucket |
 | `buckets` | all | Only these buckets, such as `["photos", "logs"]` |
 | `priority` | none | Buckets copied first, in this order, such as `["photos", "logs"]`; the others follow in the source's order. Applies to every round |
+| `newest_first` | `false` | On the first round, copy recent objects before older ones (see [Newest data first](#newest-data-first)) |
 | `region` | `us-east-1` | Region used to sign requests to the source (AWS needs the right one) |
 | `concurrency` | `8` | Objects copied in parallel (1 to 64) |
 | `continuous` | `false` | Repeat the import every `interval_secs`, so changes on the source keep arriving until you cut over |
@@ -82,6 +83,22 @@ Starting and managing imports needs the `admin:ConfigUpdate` right (root has it)
 | `bucket_config` | `false` | Also copy each bucket's lifecycle, policy, tags, Object Lock and default encryption (on by default in the console form) |
 | `mirror_deletes` | `false` | Delete in Zee3 what the job brought over and the source no longer has (see [Mirror deletions](#mirror-deletions)) |
 | `mirror_dry_run` | `false` | With `mirror_deletes`: only count and sample what would be deleted |
+
+### Newest data first
+
+Normally each bucket is copied once, in key order. With `newest_first` (**Newest data first** in the
+console, `--newest-first` on the command line) the first round goes over all buckets three times: first
+the objects modified in the last 7 days, then the last 30 days, then everything older. Recent data is in
+Zee3 early, while the rest keeps coming.
+
+- The result is the same. Versions are ordered by their original Last-Modified, so an older version that
+  arrives later never replaces a newer one.
+- Within each step, objects still go bucket by bucket (following `priority`) and in key order.
+- The source is listed three times instead of once, so the first round takes a little longer. Each object
+  is still downloaded once.
+- The last step also copies what was written on the source in the meantime and tries failed objects again.
+- Later rounds only bring changes, so they are not affected. Turn the option on or off during the first
+  round and that round starts over in the new order, skipping what is already in Zee3.
 
 ## Manage jobs
 
@@ -91,15 +108,15 @@ Starting and managing imports needs the `admin:ConfigUpdate` right (root has it)
 | `GET /api/imports/{id}` | State (`running`, `waiting`, `paused`, `done`, `failed`), current bucket and position, counts of objects, delete markers, bytes, skipped and failed |
 | `POST /api/imports/{id}/pause` | Stop the job and keep its position |
 | `POST /api/imports/{id}/resume` | Continue, or run another round of a finished job |
-| `PATCH /api/imports/{id}` | Change `mirror_deletes`, `mirror_dry_run`, `bucket_config`, `continuous`, `interval_secs` or `concurrency`; a running job picks them up at its next bucket or round. `priority` reorders the buckets the current round has not started (the bucket being copied finishes first) and every later round. Also the source: `endpoint`, `access_key`, `secret_key` (empty keeps it) and `region`, tried against the source before they are saved |
+| `PATCH /api/imports/{id}` | Change `mirror_deletes`, `mirror_dry_run`, `bucket_config`, `continuous`, `interval_secs` or `concurrency`; a running job picks them up at its next bucket or round. `priority` reorders the buckets the current round has not started (the bucket being copied finishes first) and every later round. `newest_first` starts the first round over in the new order. Also the source: `endpoint`, `access_key`, `secret_key` (empty keeps it) and `region`, tried against the source before they are saved |
 | `DELETE /api/imports/{id}` | Stop and forget the job and its records; imported data stays |
 
 From a shell, `zee3 admin import` does the same: `list`, `start <endpoint> --source-access-key K
 --source-secret-key S [--buckets a,b] [--priority a,b] [--region R] [--continuous] [--interval N] [--concurrency N]
-[--mirror-deletes] [--dry-run] [--bucket-config]`, `status <id>`, `set <id> [--mirror-deletes true|false]
+[--mirror-deletes] [--dry-run] [--bucket-config] [--newest-first]`, `status <id>`, `set <id> [--mirror-deletes true|false]
 [--dry-run true|false] [--bucket-config true|false] [--continuous true|false] [--interval N]
 [--endpoint URL] [--source-access-key K] [--source-secret-key S] [--region R] [--concurrency N]
-[--priority a,b]`, `pause`,
+[--priority a,b] [--newest-first true|false]`, `pause`,
 `resume` and `remove`. `ZEE3_IMPORT_SECRET` can hold the source secret key.
 
 If the source refuses a job, for example with `AuthorizationHeaderMalformed ... expecting 'id'`, fix it
