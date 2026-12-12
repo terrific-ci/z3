@@ -6,17 +6,28 @@ rss: true
 
 {/* Written by the Zee3 release workflow on every release. Edits here are overwritten. */}
 
-The latest release is **v1.2.0**, released December 12, 2026. To install or upgrade to it:
+The latest release is **v1.3.0**, released December 12, 2026. To install or upgrade to it:
 
 ```bash
-docker pull terrificci/zee3:1.2.0
-curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.2.0
+docker pull terrificci/zee3:1.3.0
+curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.3.0
 ```
 
 The `latest` image tag and the install script without `--version` always get this release; see
 [Install](/deploy/install).
 
-<Update label="v1.2.0" description="December 12, 2026" tags={["Latest"]}>
+<Update label="v1.3.0" description="December 12, 2026" tags={["Latest"]}>
+
+- **NFS:** mount buckets over NFSv4.0 as well as NFSv3, on the same port: `mount -t nfs -o vers=4.0,port=2049 zee3.example.com:/ /mnt/zee3`. Programs can lock files and parts of files over NFSv4; clients that share locks must mount the same node. See [NFS](/protocols/nfs).
+- **NFS access keys by network:** give networks their own access key with **Keys by network** on the Protocols page (`nfs.client_keys`, for example `10.0.1.0/24=media:ro`; `:ro` lets them only read). Policies can now also check the address of NFS clients with `aws:SourceIp`.
+- **NFS writes are kept:** a file written over NFS could be lost when it could not be stored (a policy, the quota) or when the node stopped before storing it. The data now stays on disk and is tried again, and the Protocols page and `zee3 admin protocols` show which files wait and why. Writes past a bucket's quota fail right away.
+- **NFS mounts keep working** after a node restarts or the NFS settings change; clients no longer have to mount again.
+- **NFS folders:** clients now notice files added or deleted over S3, and a folder stays when its last file is deleted over NFS.
+- **Upgrading:** clients that have NFS mounted must mount once more after the upgrade. If the NFS access key has policies with `aws:SourceIp`, check that they allow your NFS clients.
+
+</Update>
+
+<Update label="v1.2.0" description="December 12, 2026">
 
 - **Import:** copy the newest data first: turn on **Newest data first** when starting an import in the console (`newest_first` in the API, `--newest-first` in `zee3 admin import`) and the first pass brings over the last 7 days of every bucket, then the last 30 days, then everything older, so recent data is in Zee3 early. It is off by default, and the first pass takes a little longer with it because the source is listed three times instead of once. It can be changed while the first pass runs: the pass starts over in the new order and skips what is already here. See [Migrate from MinIO](/deploy/migrate-from-minio#newest-data-first).
 - **Security:** updated libraries with published security advisories, among them one where specially crafted JSON could crash the server.
