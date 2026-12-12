@@ -6,17 +6,24 @@ rss: true
 
 {/* Written by the Zee3 release workflow on every release. Edits here are overwritten. */}
 
-The latest release is **v1.1.10**, released December 12, 2026. To install or upgrade to it:
+The latest release is **v1.2.0**, released December 12, 2026. To install or upgrade to it:
 
 ```bash
-docker pull terrificci/zee3:1.1.10
-curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.1.10
+docker pull terrificci/zee3:1.2.0
+curl -fsSL https://raw.githubusercontent.com/terrific-ci/z3/main/install.sh | sh -s -- --version 1.2.0
 ```
 
 The `latest` image tag and the install script without `--version` always get this release; see
 [Install](/deploy/install).
 
-<Update label="v1.1.10" description="December 12, 2026" tags={["Latest"]}>
+<Update label="v1.2.0" description="December 12, 2026" tags={["Latest"]}>
+
+- **Import:** copy the newest data first: turn on **Newest data first** when starting an import in the console (`newest_first` in the API, `--newest-first` in `zee3 admin import`) and the first pass brings over the last 7 days of every bucket, then the last 30 days, then everything older, so recent data is in Zee3 early. It is off by default, and the first pass takes a little longer with it because the source is listed three times instead of once. It can be changed while the first pass runs: the pass starts over in the new order and skips what is already here. See [Migrate from MinIO](/deploy/migrate-from-minio#newest-data-first).
+- **Security:** updated libraries with published security advisories, among them one where specially crafted JSON could crash the server.
+
+</Update>
+
+<Update label="v1.1.10" description="December 12, 2026">
 
 - **Import:** importing many small objects is much faster on a single node: objects copied at the same time are now recorded together instead of each waiting for the disk on its own, so raising `concurrency` (up to 64, changeable while the job runs) now speeds it up as expected. A running import picks this up after the upgrade and continues from its saved position. See [Migrate from MinIO](/deploy/migrate-from-minio).
 - **Import:** choose which buckets are copied first: the new **Copy first** field in the console (`priority` in the API, `--priority` in `zee3 admin import`) copies the named buckets first, in that order, and the rest after. It can be changed on a running job; the bucket being copied finishes first. See [Migrate from MinIO](/deploy/migrate-from-minio).
